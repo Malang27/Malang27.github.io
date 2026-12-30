@@ -306,6 +306,7 @@
     flex: 1; display: grid; align-items: center;
     grid-template-columns: minmax(0, 1fr) clamp(320px, 31vw, 440px);
     gap: clamp(48px, 6vw, 96px);
+    perspective: 1400px;
   }
   .kicker {
     display: inline-flex; align-items: center; gap: 12px;
@@ -332,7 +333,7 @@
   .hero-cta { margin-top: clamp(28px, 4.4vh, 44px); display: flex; align-items: center; flex-wrap: wrap; gap: 14px 30px; }
   .hero-cta .link { font-size: 14.5px; font-weight: 500; }
 
-  .hero-visual { position: relative; justify-self: end; width: 100%; }
+  .hero-visual { position: relative; justify-self: end; width: 100%; transform-style: preserve-3d; will-change: transform; }
   .hero-visual::before, .hero-visual::after {
     content: ""; position: absolute; left: 50%; top: 50%; z-index: -1;
     aspect-ratio: 1; border-radius: 50%; border: 1px solid var(--line);
@@ -345,10 +346,10 @@
   .portrait {
     position: relative; aspect-ratio: 4 / 5.2;
     border-radius: 50% 50% 10px 10px / 38.46% 38.46% 10px 10px;
-    box-shadow: var(--shadow);
+    box-shadow: var(--shadow); transform-style: preserve-3d;
   }
   .portrait::before {
-    content: ""; position: absolute; inset: -14px; pointer-events: none;
+    content: ""; position: absolute; inset: -14px; pointer-events: none; translate: 0 0 -46px;
     border: 1px solid var(--accent); opacity: .38;
     border-radius: 50% 50% 20px 20px / 39% 39% 20px 20px;
   }
@@ -364,6 +365,7 @@
     position: absolute; right: -28px; top: 9%; width: 118px; height: 118px;
     display: grid; place-items: center; border-radius: 50%;
     background: var(--bg); border: 1px solid var(--line-2); color: var(--text);
+    translate: 0 0 120px;
   }
   .seal-text { position: absolute; inset: 0; width: 100%; height: 100%; animation: spin 28s linear infinite; }
   .seal-text text { font: 500 8.6px var(--mono); fill: currentColor; }
@@ -377,6 +379,7 @@
     border: 1px solid rgba(237, 230, 216, .16); border-radius: 14px; overflow: hidden;
     box-shadow: 0 30px 60px -24px rgba(0, 0, 0, .8);
     font: 400 12.5px/1.65 var(--mono); color: #cfc7b8;
+    translate: 0 0 80px;
   }
   .term-bar { display: flex; align-items: center; gap: 6px; padding: 10px 14px; border-bottom: 1px solid rgba(237, 230, 216, .1); }
   .term-bar i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid rgba(237, 230, 216, .32); }
@@ -468,7 +471,7 @@
   .js .mask > span { transform: translate3d(0, 140%, 0); transition: transform 1.3s var(--ease) var(--d, 0s); }
   .js .mask.in > span { transform: none; }
   .js .reveal {
-    opacity: 0; transform: translate3d(0, 34px, 0);
+    opacity: 0; transform: perspective(1200px) translate3d(0, 44px, -50px) rotateX(13deg); transform-origin: 50% 100%;
     transition: opacity 1.1s var(--ease) var(--d, 0s), transform 1.2s var(--ease) var(--d, 0s);
   }
   .js .reveal.in { opacity: 1; transform: none; }
@@ -592,6 +595,15 @@
   .p-figure small { font-size: .34em; font-style: italic; letter-spacing: -.01em; margin-left: .06em; }
   .p-figure.is-word { font-size: clamp(3rem, 6.6vw, 6rem); font-style: italic; line-height: 1.05; letter-spacing: -.035em; }
   .p-cap { display: block; margin-top: 14px; font: 400 11.5px/1.5 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+
+  /* Inclinaison 3D sous la souris (cartes projets, chiffres) */
+  .project, .stat { transform-origin: 50% 50%; }
+  .project.is-tilt, .stat.is-tilt { transition: transform .3s ease-out, opacity 1.1s var(--ease); }
+  .p-figure, .p-text h3, .p-top .chips, .stat-num { transition: translate .5s var(--ease); }
+  .p-figure { translate: calc(var(--tx, 0) * 18px) calc(var(--ty, 0) * 14px); }
+  .p-text h3 { translate: calc(var(--tx, 0) * 9px) calc(var(--ty, 0) * 7px); }
+  .p-top .chips { translate: calc(var(--tx, 0) * 5px) calc(var(--ty, 0) * 4px); }
+  .stat-num { translate: calc(var(--tx, 0) * 10px) calc(var(--ty, 0) * 8px); }
 
   /* Cartes qui s'empilent au défilement (grands écrans) */
   @media (min-width: 1001px) and (min-height: 700px) {
@@ -1303,6 +1315,57 @@
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     update();
+  });
+
+  // ---------- Profondeur 3D ----------
+  safe(() => {
+    if (reduce) return;
+    const hero = $(".hero"), vis = $(".hero-visual"), copy = $(".hero-copy");
+    if (hero && vis) {
+      let px = 0, py = 0, cx = 0, cy = 0, raf = 0;
+      const loop = () => {
+        cx += (px - cx) * 0.08; cy += (py - cy) * 0.08;
+        const s = clamp((window.scrollY || 0) / window.innerHeight, 0, 1);
+        vis.style.transform = "rotateX(" + (cy * -7 + s * 16).toFixed(2) + "deg) rotateY(" + (cx * 10).toFixed(2) + "deg)";
+        if (copy) copy.style.transform = "translate3d(" + (cx * -10).toFixed(1) + "px," + (cy * -7).toFixed(1) + "px,0)";
+        raf = Math.abs(px - cx) + Math.abs(py - cy) > 0.001 ? requestAnimationFrame(loop) : 0;
+      };
+      const kick = () => { if (!raf) raf = requestAnimationFrame(loop); };
+      if (fine) {
+        hero.addEventListener("pointermove", e => {
+          px = e.clientX / window.innerWidth * 2 - 1; py = e.clientY / window.innerHeight * 2 - 1; kick();
+        }, { passive: true });
+        hero.addEventListener("pointerleave", () => { px = 0; py = 0; kick(); });
+      }
+      window.addEventListener("scroll", kick, { passive: true });
+      kick();
+    }
+    if (!fine) return;
+    $$(".project, .stat").forEach(el => {
+      const max = el.classList.contains("project") ? 5 : 9;
+      let raf = 0, tx = 0, ty = 0;
+      el.addEventListener("pointermove", e => {
+        if (!el.classList.contains("in")) return;
+        const r = el.getBoundingClientRect();
+        tx = clamp((e.clientX - r.left) / r.width * 2 - 1, -1, 1);
+        ty = clamp((e.clientY - r.top) / r.height * 2 - 1, -1, 1);
+        if (raf) return;
+        raf = requestAnimationFrame(() => {
+          raf = 0;
+          el.classList.add("is-tilt");
+          el.style.transform = "perspective(1100px) rotateX(" + (-ty * max).toFixed(2) + "deg) rotateY(" + (tx * max).toFixed(2) + "deg)";
+          el.style.setProperty("--tx", tx.toFixed(3));
+          el.style.setProperty("--ty", ty.toFixed(3));
+        });
+      }, { passive: true });
+      el.addEventListener("pointerleave", () => {
+        cancelAnimationFrame(raf); raf = 0;
+        el.classList.remove("is-tilt");
+        el.style.transform = "";
+        el.style.setProperty("--tx", "0");
+        el.style.setProperty("--ty", "0");
+      });
+    });
   });
 
   // ---------- Lien actif dans la navigation ----------
