@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>L’atelier 3D — Malang Coulibaly</title>
+<meta name="description" content="Entrez dans l’atelier de Malang Coulibaly, développeur Fullstack et ingénieur DevOps, et découvrez son parcours en 3D.">
+<meta name="theme-color" content="#0b0a09">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..500;1,9..144,300..500&family=Geist:wght@300..600&family=Geist+Mono:wght@400..500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0b0a09; --text: #ede6d8; --muted: #a69e90; --faint: #6f685d;
+    --line: rgba(237, 230, 216, .12); --line-2: rgba(237, 230, 216, .22);
+    --accent: #d8ba82; --accent-hi: #f3e3c0;
+    --glass: rgba(16, 14, 12, .78);
+    --serif: "Fraunces", Georgia, serif;
+    --sans: "Geist", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "Geist Mono", ui-monospace, Consolas, monospace;
+    --ease: cubic-bezier(.22, 1, .36, 1);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); overflow: hidden; }
+  body { font: 400 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  ul { list-style: none; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+  #scene { position: fixed; inset: 0; }
+  #scene canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  body.is-hover #scene canvas { cursor: pointer; }
+
+  .label { font: 400 11px/1.5 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .link { position: relative; display: inline-flex; align-items: center; gap: 8px; text-decoration: none; padding-bottom: 3px; }
+  .link::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: currentColor; opacity: .35; transform-origin: right; transition: transform .5s var(--ease), opacity .3s; }
+  .link:hover { color: var(--accent); }
+  .link:hover::after { opacity: 1; }
+  .link svg, .btn svg { width: 14px; height: 14px; flex: none; }
+
+  /* ---------- Intro ---------- */
+  .intro {
+    position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px; text-align: center;
+    background: radial-gradient(70% 60% at 50% 55%, rgba(11, 10, 9, .25), rgba(11, 10, 9, .86) 80%);
+    transition: opacity 1.1s var(--ease), visibility 1.1s;
+  }
+  body.is-in .intro { opacity: 0; visibility: hidden; pointer-events: none; }
+  .intro-in { max-width: 640px; }
+  .intro .label { color: var(--accent); }
+  .intro h1 { margin: 22px 0 18px; font: 300 clamp(2.8rem, 8vw, 5.6rem)/.95 var(--serif); letter-spacing: -.04em; }
+  .intro h1 em { font-style: italic; color: var(--accent); }
+  .intro p { max-width: 44ch; margin: 0 auto; color: var(--muted); font-size: clamp(15px, 1.6vw, 17px); }
+  .intro-cta { margin-top: 38px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px 30px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 12px; height: 56px; padding: 0 30px; border-radius: 999px; text-decoration: none;
+    background: var(--text); color: var(--bg); font-weight: 500; font-size: 15px;
+    transition: background .35s, transform .35s var(--ease), opacity .3s;
+  }
+  .btn:hover { background: var(--accent-hi); transform: translateY(-2px); }
+  .btn[disabled] { opacity: .45; cursor: progress; transform: none; }
+  .intro-foot { margin-top: 40px; }
+  .intro .err { margin-top: 26px; color: var(--accent); }
+
+  /* ---------- HUD ---------- */
+  .hud {
+    position: fixed; z-index: 20; left: 0; right: 0; top: 0;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: max(18px, env(safe-area-inset-top)) clamp(18px, 3vw, 40px) 18px;
+    pointer-events: none;
+  }
+  .hud > * { pointer-events: auto; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font: 400 19px/1 var(--serif); letter-spacing: -.01em; }
+  .brand em { color: var(--muted); }
+  .brand svg { width: 18px; height: 18px; color: var(--accent); }
+  .hud-r { display: flex; align-items: center; gap: 22px; }
+  .hint {
+    position: fixed; z-index: 20; left: 50%; bottom: max(22px, env(safe-area-inset-bottom));
+    transform: translateX(-50%); white-space: nowrap;
+    padding: 10px 18px; border-radius: 999px; border: 1px solid var(--line);
+    background: var(--glass); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    transition: opacity .6s var(--ease), transform .6s var(--ease);
+  }
+  body:not(.is-in) .hud, body:not(.is-in) .hint { opacity: 0; pointer-events: none; }
+  .hud, .hint { transition: opacity .9s var(--ease) .5s; }
+  body.is-focus .hint { opacity: 0; transform: translate(-50%, 12px); }
+
+  /* ---------- Repères sur les objets ---------- */
+  .spots { position: fixed; inset: 0; z-index: 10; pointer-events: none; }
+  .spot {
+    position: absolute; left: 0; top: 0; pointer-events: auto;
+    display: inline-flex; align-items: center; gap: 10px; padding: 7px 14px 7px 8px; border-radius: 999px;
+    background: var(--glass); border: 1px solid var(--line-2);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    font: 500 13px/1 var(--sans); white-space: nowrap;
+    transition: opacity .45s var(--ease), border-color .3s, background .3s, color .3s;
+    will-change: transform;
+  }
+  .spot i {
+    display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+    font: 500 10.5px/1 var(--mono); font-style: normal; color: var(--bg); background: var(--accent);
+    box-shadow: 0 0 0 0 rgba(216, 186, 130, .6); animation: ping 2.8s infinite;
+  }
+  .spot:hover, .spot.is-hot { border-color: var(--accent); color: var(--accent-hi); background: rgba(30, 24, 16, .9); }
+  .spot.is-off { opacity: 0; pointer-events: none; }
+  body:not(.is-in) .spot, body.is-focus .spot, body.is-moving .spot { opacity: 0; pointer-events: none; }
+  @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(216, 186, 130, .55); } 70%, 100% { box-shadow: 0 0 0 10px rgba(216, 186, 130, 0); } }
+
+  /* ---------- Panneau de contenu ---------- */
+  .panel {
+    position: fixed; z-index: 25; top: 0; right: 0; bottom: 0; width: min(460px, 100%);
+    display: flex; flex-direction: column;
+    background: var(--glass); border-left: 1px solid var(--line);
+    -webkit-backdrop-filter: blur(18px) saturate(130%); backdrop-filter: blur(18px) saturate(130%);
+    transform: translateX(104%); transition: transform .8s var(--ease), visibility .8s; visibility: hidden;
+  }
+  body.is-focus .panel { transform: none; visibility: visible; }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 22px 26px 0; }
+  .panel-nav { display: flex; gap: 8px; }
+  .icon-btn {
+    display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%;
+    border: 1px solid var(--line-2); transition: border-color .3s, color .3s;
+  }
+  .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .icon-btn svg { width: 16px; height: 16px; }
+  .panel-body { flex: 1; overflow-y: auto; padding: 26px 26px 40px; overscroll-behavior: contain; }
+  .panel-body .label { color: var(--accent); }
+  .panel-body h2 { margin: 12px 0 22px; font: 300 clamp(2rem, 4vw, 2.7rem)/1.02 var(--serif); letter-spacing: -.03em; }
+  .panel-body h2 em { color: var(--accent); }
+  .panel-body h3 { font: 400 1.3rem/1.2 var(--serif); letter-spacing: -.01em; }
+  .panel-body p { color: var(--muted); }
+  .panel-body p + p { margin-top: 12px; }
+  .panel-body strong { color: var(--text); font-weight: 500; }
+  .stack { display: grid; gap: 22px; }
+  .item { padding-top: 20px; border-top: 1px solid var(--line); }
+  .item:first-child { padding-top: 0; border-top: 0; }
+  .meta { display: block; margin-bottom: 6px; font: 400 11px/1.5 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+  .org { display: block; margin: 6px 0 10px; font-size: 12px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); }
+  .bul { display: grid; gap: 8px; }
+  .bul li { position: relative; padding-left: 20px; color: var(--muted); font-size: 15px; }
+  .bul li::before { content: ""; position: absolute; left: 0; top: .8em; width: 10px; height: 1px; background: var(--accent); }
+  .chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 10px; }
+  .chip { padding: 5px 12px; border-radius: 999px; border: 1px solid var(--line-2); font-size: 13px; color: var(--text); }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
+  .stats b { display: block; font: 300 2.3rem/1 var(--serif); letter-spacing: -.03em; color: var(--text); }
+  .stats span { display: block; margin-top: 6px; font-size: 13px; color: var(--muted); }
+  .fig { float: right; margin: 2px 0 8px 14px; text-align: right; }
+  .fig b { display: block; font: 300 2rem/1 var(--serif); color: var(--accent); }
+  .fig span { font: 400 10.5px/1.4 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+  .actions .btn { height: 50px; padding: 0 24px; font-size: 14.5px; }
+  .btn-ghost { background: transparent; color: var(--text); border: 1px solid var(--line-2); }
+  .btn-ghost:hover { background: transparent; border-color: var(--accent); color: var(--accent); }
+  .rows { display: grid; gap: 14px; }
+  .rows div { display: flex; justify-content: space-between; gap: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+  .rows dt { color: var(--muted); }
+  .rows dd { text-align: right; }
+
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  @media (max-width: 760px) {
+    .panel {
+      top: auto; left: 0; width: 100%; height: 58vh; height: 58dvh;
+      border-left: 0; border-top: 1px solid var(--line); border-radius: 22px 22px 0 0;
+      transform: translateY(104%);
+    }
+    .panel-head { padding: 16px 20px 0; }
+    .panel-body { padding: 18px 20px 32px; }
+    .hud-r .label { display: none; }
+    .hint { font-size: 10px; letter-spacing: .1em; }
+    .spot { padding: 6px 12px 6px 6px; font-size: 12px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
+  }
+</style>
+</head>
+<body>
+
+<div id="scene" aria-hidden="true"></div>
+
+<section class="intro" id="intro" aria-labelledby="introTitle">
+  <div class="intro-in">
+    <p class="label">Portfolio · Visite 3D</p>
+    <h1 id="introTitle">L’atelier de<br><em>Malang Coulibaly</em></h1>
+    <p>Entrez dans mon espace de travail et découvrez mon parcours, objet par objet : projets, compétences, expériences et CV.</p>
+    <div class="intro-cta">
+      <button class="btn" id="enterBtn" type="button" disabled>
+        <span id="enterTxt">Chargement de l’atelier…</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg>
+      </button>
+      <a class="link" href="index.html">Voir la version classique</a>
+    </div>
+    <p class="err" id="err" hidden></p>
+    <p class="intro-foot label">Dakar, Sénégal · Développeur Fullstack &amp; DevOps</p>
+  </div>
+</section>
+
+<header class="hud">
+  <a class="brand" href="index.html" aria-label="Malang Coulibaly — version classique du portfolio">
+    <svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 20 10 32l12 12M42 20l12 12-12 12M36 15 28 49"/></svg>
+    Malang <em>Coulibaly</em>
+  </a>
+  <div class="hud-r">
+    <span class="label">L’atelier 3D</span>
+    <a class="link" href="index.html">Version classique
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>
+    </a>
+  </div>
+</header>
+
+<nav class="spots" id="spots" aria-label="Objets de l’atelier"></nav>
+
+<p class="hint label" id="hint">Cliquez sur un objet · Glissez pour tourner</p>
+
+<aside class="panel" id="panel" aria-labelledby="panelTitle">
+  <div class="panel-head">
+    <div class="panel-nav">
+      <button class="icon-btn" id="prevBtn" type="button" aria-label="Objet précédent">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+      <button class="icon-btn" id="nextBtn" type="button" aria-label="Objet suivant">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+    <button class="icon-btn" id="closeBtn" type="button" aria-label="Fermer et revenir à la vue d’ensemble">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <div class="panel-body" id="panelBody"></div>
+</aside>
+
+<noscript>
+  <style>.intro .btn { display: none; }</style>
+  <p style="position:fixed;bottom:24px;left:0;right:0;text-align:center;z-index:40;color:#d8ba82">Activez JavaScript pour visiter l’atelier en 3D, ou <a href="index.html">consultez la version classique</a>.</p>
+</noscript>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const $ = s => document.querySelector(s);
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M8 7h9v9"/></svg>';
+
+// =====================================================================
+// Contenu des panneaux
+// =====================================================================
+const CONTENT = {
+  about: { n: "01", name: "À propos", html: `
+    <span class="label">01 — À propos</span>
+    <h2>Fullstack &amp; <em>DevOps</em></h2>
+    <p>Ingénieur Systèmes &amp; Réseaux et Développeur Fullstack avec <strong>3+ ans d’expérience</strong> en développement d’applications web performantes et gestion d’infrastructures IT.</p>
+    <p>Spécialisé en <strong>backend Go</strong>, <strong>architectures cloud</strong> et <strong>pipelines CI/CD</strong>. Reconnu pour ma capacité à livrer des solutions robustes, scalables et sécurisées.</p>
+    <p>Je recherche des projets où allier expertise technique et sens de l’innovation pour avoir un impact réel.</p>
+    <div class="stats">
+      <div><b>3+</b><span>ans d’expérience</span></div>
+      <div><b>5+</b><span>applications web livrées</span></div>
+      <div><b>99,9%</b><span>de disponibilité sur AWS</span></div>
+      <div><b>−40%</b><span>de temps de déploiement</span></div>
+    </div>` },
+  skills: { n: "02", name: "Compétences", html: `
+    <span class="label">02 — Compétences</span>
+    <h2>Ma stack <em>technique</em></h2>
+    <div class="stack">
+      <div class="item"><h3>Langages</h3><div class="chips"><span class="chip">Go</span><span class="chip">JavaScript</span><span class="chip">TypeScript</span><span class="chip">Python</span><span class="chip">Java</span><span class="chip">Rust</span></div></div>
+      <div class="item"><h3>Frameworks</h3><div class="chips"><span class="chip">React</span><span class="chip">Next.js</span><span class="chip">Angular</span><span class="chip">Spring Boot</span><span class="chip">Flutter</span></div></div>
+      <div class="item"><h3>DevOps &amp; Cloud</h3><div class="chips"><span class="chip">Docker</span><span class="chip">Git</span><span class="chip">AWS</span><span class="chip">CI/CD</span><span class="chip">Linux</span></div></div>
+      <div class="item"><h3>Web &amp; Mobile</h3><div class="chips"><span class="chip">HTML</span><span class="chip">CSS</span><span class="chip">Flutter</span><span class="chip">REST APIs</span></div></div>
+      <div class="item"><h3>Systèmes &amp; Réseaux</h3><div class="chips"><span class="chip">Administration Linux</span><span class="chip">Cybersécurité</span><span class="chip">Virtualisation</span></div></div>
+      <div class="item"><h3>Autres</h3><div class="chips"><span class="chip">IA</span><span class="chip">IoT</span><span class="chip">SaaS</span><span class="chip">Automatisation</span></div></div>
+    </div>` },
+  experience: { n: "03", name: "Expérience", html: `
+    <span class="label">03 — Expérience</span>
+    <h2>Parcours <em>professionnel</em></h2>
+    <div class="stack">
+      <div class="item"><span class="meta">Oct 2026 — Présent</span><h3>Ingénieur DevOps &amp; Fullstack</h3><span class="org">Tiak-Tiak × Talent 2 Africa</span>
+        <ul class="bul"><li>Pipelines CI/CD et infrastructures conteneurisées (Docker, AWS)</li><li>Applications Fullstack (Go, TypeScript/React) et API REST sécurisées</li><li>Automatisation, supervision et sécurisation de la production</li><li>Équipe Agile, architectures cloud scalables</li></ul></div>
+      <div class="item"><span class="meta">Oct 2025 — Déc. 2025</span><h3>Développeur Fullstack (Freelance)</h3><span class="org">Amycome Africa, Dakar</span>
+        <ul class="bul"><li>Intégration des modules d’une application multiservices en Next.js</li><li>Tests en préproduction et en production</li><li>Stabilisation et sécurisation avant le lancement public</li></ul></div>
+      <div class="item"><span class="meta">Sept 2023 — Avr. 2026</span><h3>Développeur Fullstack (Alternance)</h3><span class="org">Zone01 Dakar</span>
+        <ul class="bul"><li>5+ applications web en Go, JavaScript et Python (−30% de temps de traitement)</li><li>API REST sécurisées avec JWT pour 3 projets SaaS</li><li>CI/CD avec Docker et Git : −40% de temps de déploiement</li><li>Applications conteneurisées sur AWS : 99,9% de disponibilité</li></ul></div>
+      <div class="item"><span class="meta">Juin 2023 — Juil. 2023</span><h3>Administrateur Réseaux &amp; Systèmes (Stage)</h3><span class="org">Hôpital Albert Royer, Dakar</span>
+        <ul class="bul"><li>Infrastructure réseau de 50+ postes</li><li>Maintenance préventive de 20+ serveurs</li><li>Monitoring : +60% de visibilité système</li><li>15 utilisateurs formés à la sécurité</li></ul></div>
+    </div>` },
+  projects: { n: "04", name: "Projets", html: `
+    <span class="label">04 — Projets</span>
+    <h2>Projets <em>réalisés</em></h2>
+    <div class="stack">
+      <div class="item"><div class="fig"><b>1000+</b><span>utilisateurs<br>simultanés</span></div><h3>Réseau social type Instagram</h3>
+        <p>Backend Go, frontend React, PostgreSQL optimisé (−45% sur les requêtes), authentification JWT et déploiement Docker.</p>
+        <div class="chips"><span class="chip">Go</span><span class="chip">React</span><span class="chip">PostgreSQL</span><span class="chip">JWT</span><span class="chip">Docker</span></div></div>
+      <div class="item"><div class="fig"><b>&lt;50 ms</b><span>de latence</span></div><h3>Jeux multijoueurs en temps réel</h3>
+        <p>Architecture client/serveur en WebSockets, sessions robustes et reconnexion automatique pour 100+ joueurs simultanés.</p>
+        <div class="chips"><span class="chip">WebSockets</span><span class="chip">Go</span><span class="chip">JavaScript</span></div></div>
+      <div class="item"><div class="fig"><b>Multi</b><span>rôles</span></div><h3>Plateformes SaaS Santé &amp; Divertissement</h3>
+        <p>API REST scalables avec gestion multi-utilisateurs et rôles d’accès, déploiement conteneurisé avec monitoring intégré.</p>
+        <div class="chips"><span class="chip">REST API</span><span class="chip">SaaS</span><span class="chip">Docker</span><span class="chip">AWS</span></div></div>
+    </div>
+    <div class="actions"><a class="btn btn-ghost" href="https://github.com/Malang27" target="_blank" rel="noopener">Voir mon GitHub ${ARROW}</a></div>` },
+  education: { n: "05", name: "Formation", html: `
+    <span class="label">05 — Formation</span>
+    <h2>Formation &amp; <em>langues</em></h2>
+    <div class="stack">
+      <div class="item"><span class="meta">Juin 2022 — Déc. 2025</span><h3>Master Systèmes &amp; Réseaux</h3><p>Université Alioune Diop de Bambey</p></div>
+      <div class="item"><span class="meta">Nov. 2018 — Avr. 2022</span><h3>Licence Systèmes, Réseaux &amp; Télécoms</h3><p>Université Alioune Diop de Bambey</p></div>
+      <div class="item"><h3>Langues</h3><dl class="rows" style="margin-top:12px"><div><dt>Français</dt><dd>Courant</dd></div><div><dt>Anglais</dt><dd>Intermédiaire</dd></div></dl></div>
+      <div class="item"><h3>Centres d’intérêt</h3><div class="chips"><span class="chip">Programmation</span><span class="chip">Open Source</span><span class="chip">Gaming</span><span class="chip">Technologies émergentes</span></div></div>
+    </div>` },
+  cv: { n: "06", name: "Mon CV", html: `
+    <span class="label">06 — Curriculum vitæ</span>
+    <h2>Mon <em>CV</em></h2>
+    <p>Toute mon expérience sur une page, en français ou en anglais.</p>
+    <div class="actions">
+      <a class="btn" href="MalangC_CV.pdf" target="_blank" rel="noopener" hreflang="fr">Voir le CV (FR) ${ARROW}</a>
+      <a class="btn btn-ghost" href="MalangCoulibaly_CV_EN.pdf" target="_blank" rel="noopener" hreflang="en">Resume (EN) ${ARROW}</a>
+    </div>` },
+  contact: { n: "07", name: "Contact", html: `
+    <span class="label">07 — Contact</span>
+    <h2>Travaillons <em>ensemble</em></h2>
+    <p>Un projet, une opportunité ou simplement envie d’échanger ? Je suis joignable par email ou par téléphone.</p>
+    <dl class="rows" style="margin-top:24px">
+      <div><dt>Email</dt><dd><a class="link" href="mailto:mvlang27@gmail.com">mvlang27@gmail.com</a></dd></div>
+      <div><dt>Téléphone</dt><dd><a class="link" href="https://wa.me/221775945691" target="_blank" rel="noopener">+221 77 594 56 91</a></dd></div>
+      <div><dt>GitHub</dt><dd><a class="link" href="https://github.com/Malang27" target="_blank" rel="noopener">Malang27 ${ARROW}</a></dd></div>
+      <div><dt>LinkedIn</dt><dd><a class="link" href="https://www.linkedin.com/in/malang-coulibaly-33a846181/" target="_blank" rel="noopener">Profil ${ARROW}</a></dd></div>
+      <div><dt>Localisation</dt><dd>Dakar, Sénégal</dd></div>
+    </dl>
+    <div class="actions"><a class="btn" href="mailto:mvlang27@gmail.com">M’écrire ${ARROW}</a></div>` },
+};
+const ORDER = ["about", "skills", "experience", "projects", "education", "cv", "contact"];
+
+// =====================================================================
+// Rendu
+// =====================================================================
+const host = $("#scene");
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+} catch (e) {
+  $("#enterTxt").textContent = "3D indisponible";
+  const err = $("#err");
+  err.hidden = false;
+  err.innerHTML = 'Votre navigateur ne prend pas en charge la 3D (WebGL). <a href="index.html">Ouvrir la version classique</a>.';
+  throw e;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.3;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+host.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const BG = new THREE.Color("#0b0a09");
+scene.background = BG;
+scene.fog = new THREE.Fog(BG, 16, 34);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.28;
+
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 80);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.07;
+controls.enablePan = false;
+controls.rotateSpeed = 0.55;
+controls.zoomSpeed = 0.6;
+controls.minDistance = 5;
+controls.maxDistance = 15;
+controls.minPolarAngle = 0.55;
+controls.maxPolarAngle = 1.38;
+controls.minAzimuthAngle = -0.35;
+controls.maxAzimuthAngle = 1.45;
+controls.enabled = false;
+
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+
+// ---------- Aides ----------
+let seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, metalness: 0, ...o });
+function mesh(geo, material, x = 0, y = 0, z = 0) {
+  const m = new THREE.Mesh(geo, material);
+  m.position.set(x, y, z);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+const box = (w, h, d, material, x, y, z, r = 0.015) =>
+  mesh(r > 0 ? new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2, h / 2, d / 2)) : new THREE.BoxGeometry(w, h, d), material, x, y, z);
+const cyl = (rt, rb, h, material, x, y, z, seg = 28) => mesh(new THREE.CylinderGeometry(rt, rb, h, seg), material, x, y, z);
+function beam(a, b, t, material) {
+  const dir = new THREE.Vector3().subVectors(b, a);
+  const m = box(t, dir.length(), t, material, 0, 0, 0, 0);
+  m.position.copy(a).addScaledVector(dir, 0.5);
+  m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+  return m;
+}
+const redraws = [];
+function canvasTex(w, h, draw, text = true) {
+  const c = document.createElement("canvas");
+  c.width = w; c.height = h;
+  const g = c.getContext("2d");
+  draw(g, w, h);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = maxAniso;
+  if (text) redraws.push(() => { const s0 = seed; seed = 11; draw(g, w, h); seed = s0; t.needsUpdate = true; });
+  return { tex: t, ctx: g, canvas: c };
+}
+const SERIF = '"Fraunces", Georgia, serif', MONO = '"Geist Mono", Consolas, monospace', SANS = '"Geist", system-ui, sans-serif';
+
+// ---------- Matières ----------
+const M = {
+  floor: null,
+  wall: mat("#1c1814", { roughness: 0.95 }),
+  wall2: mat("#191511", { roughness: 0.95 }),
+  wood: mat("#4a3322", { roughness: 0.55 }),
+  woodDark: mat("#2a1d14", { roughness: 0.6 }),
+  metal: mat("#1a1c1f", { roughness: 0.38, metalness: 0.75 }),
+  metalLight: mat("#3a3d42", { roughness: 0.35, metalness: 0.8 }),
+  gold: mat("#c9a467", { roughness: 0.32, metalness: 0.9 }),
+  black: mat("#121212", { roughness: 0.5 }),
+  cream: mat("#e9dfcc", { roughness: 0.6 }),
+  fabric: mat("#5b3b2a", { roughness: 0.95 }),
+  leaf: mat("#3e6a45", { roughness: 0.8, side: THREE.DoubleSide }),
+  pot: mat("#b8a58a", { roughness: 0.85 }),
+};
+
+// =====================================================================
+// La pièce
+// =====================================================================
+const world = new THREE.Group();
+scene.add(world);
+
+const floorTex = canvasTex(1024, 1024, (g, w, h) => {
+  g.fillStyle = "#2b2018"; g.fillRect(0, 0, w, h);
+  const rows = 16, rh = h / rows;
+  for (let r = 0; r < rows; r++) {
+    let x = -rnd() * 300;
+    while (x < w) {
+      const len = 220 + rnd() * 260, l = 14 + rnd() * 9;
+      g.fillStyle = `hsl(26, 30%, ${l}%)`;
+      g.fillRect(x, r * rh, len, rh);
+      g.fillStyle = "rgba(0,0,0,.45)";
+      g.fillRect(x, r * rh, 2, rh);
+      for (let k = 0; k < 6; k++) {
+        g.fillStyle = `rgba(0,0,0,${0.04 + rnd() * 0.06})`;
+        g.fillRect(x, r * rh + rnd() * rh, len, 1);
+      }
+      x += len;
+    }
+    g.fillStyle = "rgba(0,0,0,.5)";
+    g.fillRect(0, r * rh, w, 2);
+  }
+}, false);
+floorTex.tex.wrapS = floorTex.tex.wrapT = THREE.RepeatWrapping;
+floorTex.tex.repeat.set(2.2, 2.2);
+M.floor = mat("#ffffff", { map: floorTex.tex, roughness: 0.62 });
+
+const floor = mesh(new THREE.PlaneGeometry(13, 11), M.floor, 0.5, 0, 0.5);
+floor.rotation.x = -Math.PI / 2; floor.castShadow = false;
+world.add(floor);
+const floorEdge = box(13, 0.4, 11, M.woodDark, 0.5, -0.201, 0.5, 0);
+world.add(floorEdge);
+
+const backWall = mesh(new THREE.PlaneGeometry(13, 5.2), M.wall, 0.5, 2.6, -5);
+backWall.castShadow = false; world.add(backWall);
+const leftWall = mesh(new THREE.PlaneGeometry(11, 5.2), M.wall2, -6, 2.6, 0.5);
+leftWall.rotation.y = Math.PI / 2; leftWall.castShadow = false; world.add(leftWall);
+// Plinthes et cimaises dorées
+world.add(box(13, 0.12, 0.04, M.woodDark, 0.5, 0.06, -4.98, 0));
+world.add(box(0.04, 0.12, 11, M.woodDark, -5.98, 0.06, 0.5, 0));
+world.add(box(13, 0.02, 0.02, M.gold, 0.5, 1.05, -4.99, 0));
+world.add(box(0.02, 0.02, 11, M.gold, -5.99, 1.05, 0.5, 0));
+
+// Tapis
+const rug = mesh(new THREE.CircleGeometry(2.5, 64), mat("#3b2618", { roughness: 1 }), 0.2, 0.006, -1.2);
+rug.rotation.x = -Math.PI / 2; rug.castShadow = false; world.add(rug);
+const rugRing = mesh(new THREE.RingGeometry(2.2, 2.27, 96), mat("#b48f55", { roughness: 0.9 }), 0.2, 0.008, -1.2);
+rugRing.rotation.x = -Math.PI / 2; rugRing.castShadow = false; world.add(rugRing);
+
+// Fenêtre sur Dakar la nuit (au-dessus du bureau)
+const skyTex = canvasTex(1024, 448, (g, w, h) => {
+  const sky = g.createLinearGradient(0, 0, 0, h);
+  sky.addColorStop(0, "#0c1430"); sky.addColorStop(0.55, "#2a2346"); sky.addColorStop(0.78, "#8a4a3c"); sky.addColorStop(0.86, "#d98a52");
+  g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 90; i++) { g.fillStyle = `rgba(255,255,255,${rnd() * 0.7})`; g.fillRect(rnd() * w, rnd() * h * 0.5, 1.5, 1.5); }
+  g.fillStyle = "#f6e7c4"; g.beginPath(); g.arc(w * 0.8, h * 0.2, 22, 0, Math.PI * 2); g.fill();
+  g.fillStyle = "#1a2236"; g.fillRect(0, h * 0.86, w, h * 0.14);           // océan
+  for (let i = 0; i < 40; i++) { g.fillStyle = "rgba(217,138,82,.35)"; g.fillRect(rnd() * w, h * (0.87 + rnd() * 0.12), 20 + rnd() * 40, 1.5); }
+  let x = 0;
+  while (x < w) {                                                         // silhouettes de la ville
+    const bw = 30 + rnd() * 70, bh = 30 + rnd() * 130;
+    g.fillStyle = "#0e0c12"; g.fillRect(x, h * 0.86 - bh, bw, bh);
+    for (let yy = h * 0.86 - bh + 8; yy < h * 0.86 - 6; yy += 11)
+      for (let xx = x + 5; xx < x + bw - 6; xx += 9)
+        if (rnd() > 0.62) { g.fillStyle = rnd() > 0.3 ? "#f3c77a" : "#9fc2ff"; g.fillRect(xx, yy, 4, 5); }
+    x += bw + rnd() * 6;
+  }
+  g.fillStyle = "#0e0c12"; g.fillRect(w * 0.12, h * 0.42, 10, h * 0.44);    // phare
+  g.fillStyle = "#ffe9a8"; g.fillRect(w * 0.12 - 2, h * 0.4, 14, 8);
+}, false);
+const win = new THREE.Group();
+win.position.set(0, 3.35, -4.97);
+const glass = new THREE.Mesh(new THREE.PlaneGeometry(3.3, 1.44), new THREE.MeshBasicMaterial({ map: skyTex.tex, toneMapped: false }));
+glass.position.z = 0.01; win.add(glass);
+[[0, 0.76, 3.5, 0.08], [0, -0.76, 3.5, 0.08], [-1.71, 0, 0.08, 1.6], [1.71, 0, 0.08, 1.6], [0, 0, 0.04, 1.44], [0, 0, 3.3, 0.03]].forEach(([x, y, w, h]) =>
+  win.add(box(w, h, 0.08, M.woodDark, x, y, 0.04, 0)));
+win.add(box(3.6, 0.06, 0.24, M.wood, 0, -0.82, 0.1, 0.01));
+world.add(win);
+
+// =====================================================================
+// Objets interactifs
+// =====================================================================
+const items = {};
+const hitMeshes = [];
+function addItem(key, group, anchor, view) {
+  world.add(group);
+  group.updateMatrixWorld(true);
+  group.traverse(o => { if (o.isMesh) { o.userData.key = key; hitMeshes.push(o); } });
+  items[key] = { group, anchor, view, baseY: group.position.y, lift: 0 };
+}
+
+// ---- 04 Projets : le bureau et son écran ----
+const screen = canvasTex(1024, 576, () => {}, false);
+const term = {
+  lines: [
+    ["$ ", "whoami"], ["", "malang — fullstack & devops · Dakar"],
+    ["$ ", "ls projets/"], ["", "reseau-social/  jeux-temps-reel/  saas-sante/"],
+    ["$ ", "cd reseau-social && go build ./..."], ["✓ ", "build ok · 1000+ utilisateurs simultanés"],
+    ["$ ", "docker compose up -d"], ["✓ ", "api   running  :8080"], ["✓ ", "db    running  postgres"],
+    ["$ ", "curl -s localhost:8080/health"], ["", '{"status":"ok","uptime":"99.9%"}'],
+  ], line: 0, char: 0, wait: 0,
+};
+function drawScreen() {
+  const g = screen.ctx, w = 1024, h = 576;
+  g.fillStyle = "#0d0c0b"; g.fillRect(0, 0, w, h);
+  g.fillStyle = "#17140f"; g.fillRect(0, 0, w, 46);
+  ["#e06c5a", "#e5b454", "#7fbf6a"].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(30 + i * 26, 23, 8, 0, 7); g.fill(); });
+  g.font = `22px ${MONO}`; g.fillStyle = "#7d766a"; g.fillText("malang@dakar — zsh", 740, 31);
+  g.font = `26px ${MONO}`;
+  let y = 96;
+  for (let i = 0; i <= term.line && i < term.lines.length; i++) {
+    const [p, t] = term.lines[i];
+    const shown = i < term.line ? t : t.slice(0, term.char);
+    g.fillStyle = p === "✓ " ? "#8fd17f" : "#d8ba82"; g.fillText(p, 36, y);
+    g.fillStyle = p === "$ " ? "#f3e3c0" : "#bdb4a4"; g.fillText(shown, 36 + g.measureText(p).width, y);
+    if (i === term.line && Math.floor(performance.now() / 500) % 2) {
+      g.fillStyle = "#d8ba82"; g.fillRect(40 + g.measureText(p + shown).width, y - 22, 13, 28);
+    }
+    y += 42;
+  }
+  screen.tex.needsUpdate = true;
+}
+function tickScreen(dt) {
+  term.wait -= dt;
+  if (term.wait > 0) return;
+  const cur = term.lines[term.line];
+  if (!cur) { term.line = 0; term.char = 0; term.wait = 0.3; return; }
+  if (term.char < cur[1].length) { term.char += cur[0] === "$ " ? 1 : 4; term.wait = cur[0] === "$ " ? 0.055 : 0.02; }
+  else { term.line++; term.char = 0; term.wait = cur[0] === "$ " ? 0.35 : 0.12; if (term.line >= term.lines.length) term.wait = 3.2; }
+}
+drawScreen();
+{
+  const g = new THREE.Group();
+  g.position.set(0, 0, -3.95);
+  g.add(box(3.1, 0.08, 1.15, M.wood, 0, 0.9, 0, 0.02));
+  [[-1.45, -0.48], [1.45, -0.48], [-1.45, 0.48], [1.45, 0.48]].forEach(([x, z]) => g.add(box(0.06, 0.86, 0.06, M.metal, x, 0.43, z, 0.01)));
+  g.add(box(2.9, 0.05, 0.04, M.metal, 0, 0.25, -0.48, 0));
+  // écran
+  g.add(box(0.5, 0.025, 0.28, M.metal, 0, 0.955, -0.28, 0.01));
+  g.add(box(0.07, 0.42, 0.05, M.metal, 0, 1.16, -0.32, 0.01));
+  g.add(box(1.72, 1.0, 0.06, M.black, 0, 1.68, -0.32, 0.02));
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(1.62, 0.912), new THREE.MeshBasicMaterial({ map: screen.tex, toneMapped: false }));
+  scr.position.set(0, 1.68, -0.288); g.add(scr);
+  // clavier, souris, tasse, carnet
+  g.add(box(0.95, 0.03, 0.3, M.black, -0.05, 0.955, 0.14, 0.01));
+  g.add(box(0.1, 0.03, 0.16, M.black, 0.62, 0.955, 0.16, 0.03));
+  g.add(cyl(0.065, 0.06, 0.15, M.cream, 1.05, 1.015, 0.05));
+  const handle = mesh(new THREE.TorusGeometry(0.04, 0.012, 8, 20), M.cream, 1.125, 1.02, 0.05); handle.rotation.y = Math.PI / 2; g.add(handle);
+  g.add(box(0.42, 0.03, 0.3, mat("#7a2e2e"), 0.95, 0.955, -0.3, 0.01).rotateY(-0.3));
+  // lampe de bureau
+  const lampMat = mat("#c9a467", { roughness: 0.3, metalness: 0.85 });
+  g.add(cyl(0.12, 0.14, 0.03, lampMat, -1.18, 0.955, -0.25));
+  g.add(beam(new THREE.Vector3(-1.18, 0.96, -0.25), new THREE.Vector3(-1.08, 1.55, -0.32), 0.025, lampMat));
+  g.add(beam(new THREE.Vector3(-1.08, 1.55, -0.32), new THREE.Vector3(-0.82, 1.6, -0.1), 0.025, lampMat));
+  const shade = mesh(new THREE.ConeGeometry(0.13, 0.2, 24, 1, true), mat("#c9a467", { roughness: 0.3, metalness: 0.85, side: THREE.DoubleSide }), -0.78, 1.53, -0.08);
+  shade.rotation.z = 0.5; g.add(shade);
+  const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.04, 16, 12), new THREE.MeshBasicMaterial({ color: "#ffe2a8" }));
+  bulb.position.set(-0.76, 1.47, -0.08); g.add(bulb);
+  const lampLight = new THREE.PointLight("#ffbf73", 2.4, 4.5, 1.6);
+  lampLight.position.set(-0.74, 1.42, -0.05); g.add(lampLight);
+  // chaise
+  const chair = new THREE.Group();
+  chair.position.set(0.1, 0, 0.95); chair.rotation.y = 0.25;
+  chair.add(box(0.62, 0.09, 0.58, M.fabric, 0, 0.52, 0, 0.04));
+  chair.add(box(0.6, 0.72, 0.08, M.fabric, 0, 0.96, 0.3, 0.04));
+  chair.add(cyl(0.03, 0.03, 0.4, M.metal, 0, 0.29, 0));
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    chair.add(beam(new THREE.Vector3(0, 0.09, 0), new THREE.Vector3(Math.cos(a) * 0.32, 0.05, Math.sin(a) * 0.32), 0.035, M.metal));
+  }
+  g.add(chair);
+  addItem("projects", g, new THREE.Vector3(0, 2.5, -0.3), { pos: [0.35, 1.95, -0.9], target: [0, 1.55, -4.2] });
+}
+
+// ---- 02 Compétences : la baie de serveurs ----
+const leds = [];
+{
+  const g = new THREE.Group();
+  g.position.set(-4.75, 0, -4.25);
+  g.rotation.y = 0.35;
+  g.add(box(1.05, 2.3, 0.9, M.metal, 0, 1.15, 0, 0.03));
+  g.add(box(0.96, 2.14, 0.02, mat("#0e0f11", { roughness: 0.2, metalness: 0.5 }), 0, 1.15, 0.455, 0));
+  const ledCols = ["#8fd17f", "#d8ba82", "#8fd17f", "#7fb6ff"];
+  for (let i = 0; i < 8; i++) {
+    const y = 0.32 + i * 0.25;
+    g.add(box(0.88, 0.19, 0.03, mat("#24272c", { roughness: 0.45, metalness: 0.6 }), 0, y, 0.47, 0.01));
+    for (let k = 0; k < 6; k++) g.add(box(0.035, 0.12, 0.01, M.black, 0.02 + k * 0.05, y, 0.49, 0));
+    for (let k = 0; k < 3; k++) {
+      const c = ledCols[(i + k) % ledCols.length];
+      const m = new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
+      const led = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.01), m);
+      led.position.set(-0.36 + k * 0.06, y, 0.49);
+      led.userData = { speed: 0.6 + rnd() * 3, phase: rnd() * 10, color: new THREE.Color(c) };
+      g.add(led); leds.push(led);
+    }
+  }
+  // câbles qui montent vers le mur
+  const cable = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.3, 2.3, -0.2), new THREE.Vector3(0.4, 2.7, -0.4), new THREE.Vector3(0.2, 3.4, -0.5), new THREE.Vector3(0.1, 4.6, -0.5)]), 24, 0.025, 8);
+  g.add(mesh(cable, M.black));
+  const glowL = new THREE.PointLight("#8fd17f", 0.7, 2.2, 2); glowL.position.set(0, 1.2, 0.9); g.add(glowL);
+  addItem("skills", g, new THREE.Vector3(0, 2.65, 0), { local: true, pos: [0.25, 1.55, 3.7], target: [0, 1.2, 0] });
+}
+
+// ---- 05 Formation : la bibliothèque ----
+{
+  const g = new THREE.Group();
+  g.position.set(-5.78, 0, -0.9);
+  g.rotation.y = Math.PI / 2;
+  const W = 2.2, H = 2.25, D = 0.38;
+  g.add(box(0.05, H, D, M.wood, -W / 2, H / 2, 0, 0.01));
+  g.add(box(0.05, H, D, M.wood, W / 2, H / 2, 0, 0.01));
+  g.add(box(W, H, 0.02, M.woodDark, 0, H / 2, -D / 2 + 0.01, 0));
+  const shelfY = [0.04, 0.58, 1.12, 1.66, 2.22];
+  shelfY.forEach(y => g.add(box(W, 0.04, D, M.wood, 0, y, 0, 0.005)));
+  const pal = ["#7a2e2e", "#2e4a6b", "#c8a96e", "#3d5a40", "#e8dcc4", "#5a3e6b", "#262321", "#a0522d", "#1f3a4a"];
+  for (let s = 0; s < 4; s++) {
+    let x = -W / 2 + 0.06;
+    const end = W / 2 - 0.06;
+    while (x < end - 0.06) {
+      if (rnd() < 0.08 && x > -0.6) { x += 0.18; continue; }
+      const bw = 0.045 + rnd() * 0.05, bh = 0.3 + rnd() * 0.16;
+      const b = box(bw, bh, 0.26 + rnd() * 0.06, mat(pal[Math.floor(rnd() * pal.length)], { roughness: 0.8 }), x + bw / 2, shelfY[s] + 0.02 + bh / 2, 0.02, 0.005);
+      if (rnd() < 0.1) { b.rotation.z = 0.18; b.position.x += 0.03; }
+      g.add(b);
+      x += bw + 0.004;
+    }
+  }
+  // diplôme encadré et toque
+  const cap = new THREE.Group();
+  cap.position.set(0.45, 2.3, 0.02); cap.rotation.y = 0.4;
+  cap.add(cyl(0.13, 0.14, 0.08, M.black, 0, 0.04, 0));
+  const top = box(0.36, 0.02, 0.36, M.black, 0, 0.09, 0, 0.005); top.rotation.y = Math.PI / 4; cap.add(top);
+  cap.add(beam(new THREE.Vector3(0, 0.1, 0), new THREE.Vector3(0.18, 0.02, 0.05), 0.008, M.gold));
+  g.add(cap);
+  g.add(box(0.28, 0.2, 0.02, M.gold, -0.55, 2.35, -0.05, 0.005).rotateX(-0.2));
+  addItem("education", g, new THREE.Vector3(0, 2.75, 0), { local: true, pos: [0.1, 1.5, 2.8], target: [0, 1.25, 0] });
+}
+
+// ---- 01 À propos : le portrait au mur ----
+{
+  const g = new THREE.Group();
+  g.position.set(-2.55, 2.2, -4.96);
+  g.add(box(0.98, 1.34, 0.06, mat("#8a6a3a", { roughness: 0.35, metalness: 0.7 }), 0, 0, 0.03, 0.02));
+  g.add(box(0.86, 1.22, 0.02, M.cream, 0, 0, 0.065, 0));
+  const tex = new THREE.TextureLoader().load("Malang.jpg");
+  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAniso;
+  const photo = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 1.08), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6 }));
+  photo.position.z = 0.078; g.add(photo);
+  g.add(box(0.5, 0.03, 0.08, M.gold, 0, 0.78, 0.1, 0.01));
+  const pl = new THREE.SpotLight("#ffd9a0", 6, 2.6, 0.7, 0.6, 1.4);
+  pl.position.set(0, 0.85, 0.35); pl.target.position.set(0, -0.2, 0); g.add(pl, pl.target);
+  addItem("about", g, new THREE.Vector3(0, 0.92, 0.1), { local: true, pos: [0.25, 0.0, 2.3], target: [0, -0.05, 0] });
+}
+
+// ---- 03 Expérience : le tableau chronologique ----
+{
+  const board = canvasTex(1200, 760, (g, w, h) => {
+    g.fillStyle = "#e8dcc4"; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 1600; i++) { g.fillStyle = `rgba(90,60,30,${rnd() * 0.06})`; g.fillRect(rnd() * w, rnd() * h, 2, 2); }
+    g.fillStyle = "#2a1d14"; g.font = `italic 300 64px ${SERIF}`; g.fillText("Parcours", 60, 100);
+    g.font = `22px ${MONO}`; g.fillStyle = "#8a6a3a"; g.fillText("2023 → AUJOURD’HUI", 62, 140);
+    g.strokeStyle = "#8a6a3a"; g.lineWidth = 3; g.beginPath(); g.moveTo(80, 250); g.lineTo(w - 80, 250); g.stroke();
+    const cards = [
+      ["JUIN 2023", "Admin. Réseaux", "Hôpital Albert Royer"],
+      ["SEPT 2023", "Fullstack (alternance)", "Zone01 Dakar"],
+      ["OCT 2025", "Fullstack freelance", "Amycome Africa"],
+      ["OCT 2026", "DevOps & Fullstack", "Tiak-Tiak"],
+    ];
+    cards.forEach(([d, t, o], i) => {
+      const x = 80 + i * 270, rot = (rnd() - 0.5) * 0.05;
+      g.fillStyle = "#8a6a3a"; g.beginPath(); g.arc(x + 110, 250, 12, 0, 7); g.fill();
+      g.save(); g.translate(x, 300); g.rotate(rot);
+      g.fillStyle = "rgba(0,0,0,.18)"; g.fillRect(6, 8, 230, 300);
+      g.fillStyle = i === 3 ? "#f3e3c0" : "#fbf7ef"; g.fillRect(0, 0, 230, 300);
+      g.fillStyle = "#b8473a"; g.beginPath(); g.arc(115, 18, 10, 0, 7); g.fill();
+      g.fillStyle = "#8a6a3a"; g.font = `20px ${MONO}`; g.fillText(d, 22, 72);
+      g.fillStyle = "#1f1712"; g.font = `400 30px ${SERIF}`;
+      const words = t.split(" "); let line = "", yy = 124;
+      words.forEach(wd => { if (g.measureText(line + wd).width > 190) { g.fillText(line, 22, yy); line = ""; yy += 36; } line += wd + " "; });
+      g.fillText(line, 22, yy);
+      g.fillStyle = "#6b5a48"; g.font = `22px ${SANS}`; g.fillText(o, 22, 270);
+      g.restore();
+    });
+  });
+  const g = new THREE.Group();
+  g.position.set(3.55, 2.15, -4.96);
+  g.add(box(2.55, 1.66, 0.06, M.woodDark, 0, 0, 0.03, 0.02));
+  const b = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.52), new THREE.MeshStandardMaterial({ map: board.tex, roughness: 0.9 }));
+  b.position.z = 0.065; g.add(b);
+  const sl = new THREE.SpotLight("#ffd9a0", 7, 3.2, 0.8, 0.6, 1.4);
+  sl.position.set(0, 1.2, 0.6); sl.target.position.set(0, -0.2, 0); g.add(sl, sl.target);
+  addItem("experience", g, new THREE.Vector3(0, 1.1, 0.1), { local: true, pos: [-0.2, 0.0, 2.9], target: [0, -0.05, 0] });
+}
+
+// ---- 06 CV : le chevalet ----
+{
+  const paper = canvasTex(620, 877, (g, w, h) => {
+    g.fillStyle = "#fbf8f2"; g.fillRect(0, 0, w, h);
+    g.fillStyle = "#1c1c2b"; g.fillRect(0, 0, w, 130);
+    g.fillStyle = "#fff"; g.font = `bold 40px ${SANS}`; g.fillText("MALANG COULIBALY", 36, 70);
+    g.fillStyle = "#9fd0c0"; g.font = `20px ${SANS}`; g.fillText("Développeur Fullstack & Ingénieur S&R", 36, 104);
+    g.fillStyle = "#e6f0ec"; g.fillRect(0, 130, 190, h - 130);
+    const bar = (x, y, wd, c = "#c9c3b8") => { g.fillStyle = c; g.fillRect(x, y, wd, 7); };
+    for (let y = 170; y < h - 40; y += 26) bar(22, y, 100 + rnd() * 50, y % 130 < 26 ? "#2f8f73" : "#b9c4bf");
+    for (let y = 170; y < h - 40; y += 22) {
+      if ((y - 170) % 176 === 0) { bar(216, y, 200, "#2f8f73"); continue; }
+      bar(216, y, 220 + rnd() * 160);
+    }
+    g.fillStyle = "#1c1c2b"; g.font = `bold 22px ${SANS}`; g.fillText("CV", w - 70, h - 30);
+  });
+  const g = new THREE.Group();
+  g.position.set(4.35, 0, -1.35);
+  g.rotation.y = -0.55;
+  const V = (x, y, z) => new THREE.Vector3(x, y, z);
+  g.add(beam(V(-0.42, 0, 0.18), V(-0.12, 2.05, -0.06), 0.045, M.wood));
+  g.add(beam(V(0.42, 0, 0.18), V(0.12, 2.05, -0.06), 0.045, M.wood));
+  g.add(beam(V(0, 0, -0.55), V(0, 1.95, -0.08), 0.04, M.wood));
+  const ledge = box(1.0, 0.05, 0.12, M.wood, 0, 0.78, 0.08, 0.01); ledge.rotation.x = -0.13; g.add(ledge);
+  const sheet = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 1.16), new THREE.MeshStandardMaterial({ map: paper.tex, roughness: 0.85 }));
+  sheet.position.set(0, 1.39, 0.06); sheet.rotation.x = -0.13; sheet.castShadow = true; g.add(sheet);
+  const back = box(0.86, 1.2, 0.02, M.woodDark, 0, 1.39, 0.04, 0); back.rotation.x = -0.13; g.add(back);
+  addItem("cv", g, new THREE.Vector3(0, 2.25, 0), { local: true, pos: [0, 1.45, 2.1], target: [0, 1.35, 0] });
+}
+
+// ---- 07 Contact : le téléphone sur la table d'appoint ----
+{
+  const g = new THREE.Group();
+  g.position.set(-3.5, 0, 2.0);
+  g.rotation.y = 0.9;
+  g.add(cyl(0.42, 0.42, 0.05, M.wood, 0, 0.66, 0));
+  g.add(cyl(0.035, 0.035, 0.62, M.gold, 0, 0.33, 0, 12));
+  g.add(cyl(0.22, 0.25, 0.03, M.gold, 0, 0.015, 0));
+  const phone = new THREE.Group();
+  phone.position.set(-0.05, 0.685, 0.02);
+  const red = mat("#8e2b22", { roughness: 0.35, metalness: 0.1 });
+  phone.add(box(0.36, 0.14, 0.28, red, 0, 0.07, 0, 0.05));
+  const dial = mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.02, 28), M.cream, 0, 0.12, 0.06); dial.rotation.x = 0.5; phone.add(dial);
+  phone.add(box(0.06, 0.06, 0.2, red, -0.14, 0.17, -0.02, 0.025));
+  phone.add(box(0.06, 0.06, 0.2, red, 0.14, 0.17, -0.02, 0.025));
+  phone.add(box(0.38, 0.05, 0.07, red, 0, 0.215, -0.02, 0.025));
+  const cord = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(-0.18, 0.05, 0), V3(-0.3, 0.02, 0.05), V3(-0.26, 0.0, 0.2), V3(-0.18, 0.2, -0.02)]), 30, 0.008, 6);
+  phone.add(mesh(cord, M.black));
+  g.add(phone);
+  // carnet + stylo
+  g.add(box(0.2, 0.015, 0.26, M.cream, 0.22, 0.692, -0.06, 0.005));
+  g.add(beam(V3(0.15, 0.71, -0.12), V3(0.3, 0.71, 0.02), 0.012, M.gold));
+  // lampadaire
+  g.add(cyl(0.18, 0.2, 0.03, M.metal, 0.75, 0.015, -0.35));
+  g.add(cyl(0.02, 0.02, 1.7, M.metal, 0.75, 0.86, -0.35, 10));
+  const shade = cyl(0.17, 0.25, 0.3, mat("#e9dfcc", { roughness: 0.9, side: THREE.DoubleSide, emissive: "#ffcf8a", emissiveIntensity: 0.35 }), 0.75, 1.75, -0.35);
+  shade.geometry = new THREE.CylinderGeometry(0.17, 0.25, 0.3, 28, 1, true);
+  g.add(shade);
+  const fl = new THREE.PointLight("#ffc27d", 2.2, 5, 1.6); fl.position.set(0.75, 1.62, -0.35); g.add(fl);
+  addItem("contact", g, new THREE.Vector3(0, 1.25, 0), { local: true, pos: [0, 1.6, 2.0], target: [0, 0.75, 0] });
+}
+function V3(x, y, z) { return new THREE.Vector3(x, y, z); }
+
+// ---- Décor : plante, fauteuil ----
+const leaves = [];
+{
+  const g = new THREE.Group();
+  g.position.set(2.15, 0, -4.35);
+  g.add(cyl(0.26, 0.2, 0.5, M.pot, 0, 0.25, 0));
+  g.add(cyl(0.24, 0.24, 0.02, mat("#2a1d14"), 0, 0.49, 0));
+  for (let i = 0; i < 11; i++) {
+    const a = (i / 11) * Math.PI * 2 + rnd(), h = 0.7 + rnd() * 0.7, tilt = 0.25 + rnd() * 0.45;
+    const stem = new THREE.Group();
+    stem.position.set(0, 0.5, 0);
+    stem.rotation.set(Math.sin(a) * tilt, 0, Math.cos(a) * tilt);
+    stem.add(cyl(0.008, 0.012, h, mat("#35563a"), 0, h / 2, 0, 6));
+    const leaf = mesh(new THREE.SphereGeometry(0.16, 12, 8), M.leaf, 0, h, 0);
+    leaf.scale.set(0.55, 1.25, 0.12); leaf.rotation.y = a;
+    stem.add(leaf);
+    stem.userData = { a, base: stem.rotation.clone(), ph: rnd() * 6 };
+    g.add(stem); leaves.push(stem);
+  }
+  world.add(g);
+}
+{
+  const g = new THREE.Group();
+  g.position.set(-4.75, 0, 2.6);
+  g.rotation.y = 2.1;
+  g.add(box(0.95, 0.38, 0.85, M.fabric, 0, 0.35, 0, 0.08));
+  g.add(box(0.95, 0.75, 0.2, M.fabric, 0, 0.75, -0.38, 0.08));
+  g.add(box(0.16, 0.55, 0.85, M.fabric, -0.48, 0.5, 0, 0.07));
+  g.add(box(0.16, 0.55, 0.85, M.fabric, 0.48, 0.5, 0, 0.07));
+  [[-0.4, -0.35], [0.4, -0.35], [-0.4, 0.35], [0.4, 0.35]].forEach(([x, z]) => g.add(cyl(0.025, 0.02, 0.16, M.woodDark, x, 0.08, z, 8)));
+  world.add(g);
+}
+
+// =====================================================================
+// Lumières
+// =====================================================================
+scene.add(new THREE.HemisphereLight("#ffe7c4", "#140e0a", 0.75));
+const key = new THREE.SpotLight("#ffe1b0", 70, 26, 0.62, 0.55, 1.5);
+key.position.set(3.5, 9, 4.5);
+key.target.position.set(-0.8, 0, -1.6);
+key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048);
+key.shadow.bias = -0.0002;
+key.shadow.normalBias = 0.02;
+key.shadow.radius = 4;
+scene.add(key, key.target);
+const winLight = new THREE.PointLight("#8aa0ff", 1.4, 6, 1.8);
+winLight.position.set(0, 3.2, -4.2); scene.add(winLight);
+const rim = new THREE.DirectionalLight("#d98a52", 0.6);
+rim.position.set(-6, 4, -2); scene.add(rim);
+
+// =====================================================================
+// Caméra : intro, vue d'ensemble, zoom sur un objet
+// =====================================================================
+const OVERVIEW = { pos: new THREE.Vector3(6.8, 4.6, 7.6), target: new THREE.Vector3(-0.6, 1.25, -1.6) };
+const INTRO_T = new THREE.Vector3(-0.3, 0.8, -0.6);
+let state = "intro", introAngle = 0.35;
+camera.position.set(14, 10, 14);
+controls.target.copy(INTRO_T);
+
+function overview() {
+  const k = camera.aspect < 1 ? Math.min(1.75, 1 / camera.aspect) : 1;
+  controls.maxDistance = 15 * k;
+  const target = k > 1 ? new THREE.Vector3(0.5, 1.4, -1.4) : OVERVIEW.target.clone();
+  return { pos: OVERVIEW.pos.clone().sub(OVERVIEW.target).multiplyScalar(k).add(target), target };
+}
+function viewOf(key) {
+  const it = items[key], v = it.view;
+  let pos, target;
+  if (!v.local) { pos = new THREE.Vector3(...v.pos); target = new THREE.Vector3(...v.target); }
+  else {
+    it.group.updateMatrixWorld(true);
+    pos = it.group.localToWorld(new THREE.Vector3(...v.pos));
+    target = it.group.localToWorld(new THREE.Vector3(...v.target));
+  }
+  // écrans étroits : on recule pour garder l'objet entier dans le cadre
+  const k = camera.aspect < 1 ? Math.min(1.9, 1.15 / camera.aspect) : 1;
+  if (k > 1) pos.sub(target).multiplyScalar(k).add(target);
+  return { pos, target };
+}
+
+let tween = null, shift = 0, shiftTo = 0;
+const easeIO = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+function flyTo(pos, target, dur = 1.6, done) {
+  const p0 = camera.position.clone(), t0 = controls.target.clone();
+  // arc légèrement vers le haut pour un mouvement plus naturel
+  const lift = Math.min(1.2, p0.distanceTo(pos) * 0.12);
+  tween = { p0, t0, p1: pos.clone(), t1: target.clone(), t: 0, dur: reduce ? 0.01 : dur, lift, done };
+  document.body.classList.add("is-moving");
+}
+function stepTween(dt) {
+  if (!tween) return;
+  tween.t = Math.min(1, tween.t + dt / tween.dur);
+  const k = easeIO(tween.t);
+  camera.position.lerpVectors(tween.p0, tween.p1, k);
+  camera.position.y += Math.sin(Math.PI * k) * tween.lift;
+  controls.target.lerpVectors(tween.t0, tween.t1, k);
+  camera.lookAt(controls.target);
+  if (tween.t >= 1) {
+    const d = tween.done; tween = null;
+    document.body.classList.remove("is-moving");
+    d && d();
+  }
+}
+
+// ---------- Panneau ----------
+const panel = $("#panel"), body = $("#panelBody");
+let current = null, lastOverview = null;
+function focusItem(key) {
+  if (!items[key] || tween && state === "intro") return;
+  if (state === "overview") lastOverview = { pos: camera.position.clone(), target: controls.target.clone() };
+  state = "focus"; current = key;
+  controls.enabled = false;
+  document.body.classList.add("is-focus");
+  document.body.classList.remove("is-hover");
+  setHover(null);
+  body.innerHTML = CONTENT[key].html;
+  body.scrollTop = 0;
+  const h2 = body.querySelector("h2"); if (h2) h2.id = "panelTitle";
+  shiftTo = 1;
+  const v = viewOf(key);
+  flyTo(v.pos, v.target, 1.5);
+  setTimeout(() => $("#closeBtn").focus({ preventScroll: true }), 60);
+}
+function closePanel() {
+  if (state !== "focus") return;
+  state = "returning";
+  document.body.classList.remove("is-focus");
+  shiftTo = 0;
+  const back = lastOverview || overview();
+  const last = current; current = null;
+  flyTo(back.pos, back.target, 1.4, () => {
+    state = "overview"; controls.enabled = true;
+    const b = spotEls[last]; if (b) b.focus({ preventScroll: true });
+  });
+}
+function step(dir) {
+  const i = ORDER.indexOf(current);
+  focusItem(ORDER[(i + dir + ORDER.length) % ORDER.length]);
+}
+$("#closeBtn").addEventListener("click", closePanel);
+$("#prevBtn").addEventListener("click", () => step(-1));
+$("#nextBtn").addEventListener("click", () => step(1));
+addEventListener("keydown", e => {
+  if (e.key === "Escape") closePanel();
+  if (state === "focus" && (e.key === "ArrowRight" || e.key === "ArrowLeft") && !e.target.closest("input,textarea")) step(e.key === "ArrowRight" ? 1 : -1);
+});
+
+// ---------- Repères HTML ----------
+const spotsEl = $("#spots"), spotEls = {};
+ORDER.forEach(key => {
+  const b = document.createElement("button");
+  b.type = "button"; b.className = "spot";
+  b.innerHTML = `<i>${CONTENT[key].n}</i>${CONTENT[key].name}`;
+  b.addEventListener("click", () => focusItem(key));
+  b.addEventListener("pointerenter", () => setHover(key));
+  b.addEventListener("pointerleave", () => setHover(null));
+  spotsEl.appendChild(b); spotEls[key] = b;
+});
+const tmpV = new THREE.Vector3();
+function placeSpots() {
+  const w = innerWidth, h = innerHeight;
+  ORDER.forEach(key => {
+    const it = items[key], el = spotEls[key];
+    tmpV.copy(it.anchor);
+    it.group.localToWorld(tmpV);
+    tmpV.project(camera);
+    const off = tmpV.z > 1 || Math.abs(tmpV.x) > 1.1 || Math.abs(tmpV.y) > 1.1;
+    el.classList.toggle("is-off", off);
+    if (off) return;
+    const x = (tmpV.x * 0.5 + 0.5) * w, y = (-tmpV.y * 0.5 + 0.5) * h;
+    el.style.transform = `translate3d(${(x - el.offsetWidth / 2).toFixed(1)}px, ${(y - el.offsetHeight / 2).toFixed(1)}px, 0)`;
+  });
+}
+
+// ---------- Survol et clic dans la scène ----------
+const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+let hovered = null, down = null;
+function setHover(key) {
+  if (hovered === key) return;
+  if (hovered && spotEls[hovered]) spotEls[hovered].classList.remove("is-hot");
+  hovered = key;
+  if (key && spotEls[key]) spotEls[key].classList.add("is-hot");
+  document.body.classList.toggle("is-hover", !!key && state === "overview");
+}
+function pick(e) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ptr.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ptr, camera);
+  const hit = ray.intersectObjects(hitMeshes, false)[0];
+  return hit ? hit.object.userData.key : null;
+}
+const cv = renderer.domElement;
+cv.addEventListener("pointermove", e => {
+  if (state !== "overview" || e.pointerType !== "mouse" || (down && e.buttons)) return;
+  setHover(pick(e));
+});
+cv.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.clientY }; });
+cv.addEventListener("pointerup", e => {
+  if (!down) return;
+  const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
+  down = null;
+  if (moved > 6) return;
+  if (state === "overview") { const k = pick(e); if (k) focusItem(k); }
+  else if (state === "focus") { const k = pick(e); if (k && k !== current) focusItem(k); }
+});
+cv.addEventListener("pointerleave", () => { if (state === "overview") setHover(null); });
+
+// ---------- Entrée ----------
+const enterBtn = $("#enterBtn");
+function enter() {
+  if (state !== "intro") return;
+  state = "entering";
+  document.body.classList.add("is-in");
+  const o = overview();
+  flyTo(o.pos, o.target, 2.6, () => {
+    state = "overview"; controls.enabled = true;
+    lastOverview = o;
+  });
+}
+enterBtn.addEventListener("click", enter);
+
+// =====================================================================
+// Boucle
+// =====================================================================
+const clock = new THREE.Clock();
+let screenAcc = 0;
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.fov = w / h < 0.8 ? 58 : 42;
+  camera.updateProjectionMatrix();
+}
+addEventListener("resize", resize);
+resize();
+
+function frame() {
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+
+  if (state === "intro") {
+    introAngle += dt * (reduce ? 0 : 0.08);
+    camera.position.set(INTRO_T.x + Math.sin(introAngle) * 15, 9.5, INTRO_T.z + Math.cos(introAngle) * 15);
+    camera.lookAt(INTRO_T);
+    controls.target.copy(INTRO_T);
+  } else if (tween) {
+    stepTween(dt);
+  } else if (controls.enabled) {
+    controls.update();
+  }
+
+  // décalage de la vue quand le panneau est ouvert
+  shift += (shiftTo - shift) * Math.min(1, dt * 4);
+  if (shift > 0.001) {
+    const w = innerWidth, h = innerHeight, wide = w > 760;
+    camera.setViewOffset(w, h, wide ? Math.min(460, w) * 0.5 * shift : 0, wide ? 0 : h * 0.27 * shift, w, h);
+  } else if (camera.view && camera.view.enabled) camera.clearViewOffset();
+
+  // vie de la scène
+  if (!reduce) {
+    leds.forEach(l => {
+      const on = Math.sin(t * l.userData.speed + l.userData.phase) > -0.2 ? 1 : 0.15;
+      l.material.color.copy(l.userData.color).multiplyScalar(on);
+    });
+    leaves.forEach(s => {
+      s.rotation.x = s.userData.base.x + Math.sin(t * 0.8 + s.userData.ph) * 0.025;
+      s.rotation.z = s.userData.base.z + Math.cos(t * 0.7 + s.userData.ph) * 0.025;
+    });
+  }
+  screenAcc += dt;
+  if (screenAcc > 0.045) { tickScreen(screenAcc); drawScreen(); screenAcc = 0; }
+
+  // les objets survolés se soulèvent légèrement
+  for (const key in items) {
+    const it = items[key];
+    const goal = (key === hovered && state === "overview") || key === current ? 1 : 0;
+    it.lift += (goal - it.lift) * Math.min(1, dt * 7);
+    it.group.position.y = it.baseY + it.lift * (key === "about" || key === "experience" ? 0.03 : 0.06);
+  }
+
+  if (state === "overview" || state === "returning" || state === "entering") placeSpots();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+// prêt
+const ready = () => {
+  enterBtn.disabled = false;
+  $("#enterTxt").textContent = "Entrer dans l’atelier";
+  // re-dessin des textures avec les bonnes polices
+  redraws.forEach(f => f());
+  drawScreen();
+  // liens directs : 3d.html#entrer ou 3d.html#projects, #cv, #contact…
+  const h = decodeURIComponent(location.hash.slice(1));
+  if (h === "entrer" || items[h]) {
+    enter();
+    if (items[h]) setTimeout(() => { tween = null; document.body.classList.remove("is-moving"); state = "overview"; controls.enabled = true; focusItem(h); }, reduce ? 50 : 2700);
+  }
+};
+(document.fonts ? Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 2500))]) : Promise.resolve()).then(ready);
+</script>
+</body>
+</html>
